@@ -58,6 +58,12 @@ Base URL: `http://localhost:3001/api/v1`
 | GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
 | GET | /results | Finished games, every player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
 
+### Results request and response
+
+Send `GET http://localhost:3001/api/v1/results` with the header `X-Hub-Key` set to your local `HUB_API_KEY` value. To filter by the game end time, add an ISO 8601 timestamp, for example `?since=2999-01-01T00:00:00Z`. A missing or incorrect key returns HTTP 401; an invalid timestamp returns HTTP 400.
+
+Each player row returned by the repository contains exactly `session_code`, `started_at`, `ended_at`, `school_id`, `nickname`, `score`, and `completed`. The API groups those rows into finished games and builds a podium from completed players; tied scores share a rank.
+
 ## What "completed" means in my game
 
 A player completed a session by reaching its final stage. Wrong or timed-out answers do not prevent completion; a player who leaves before reaching the final stage has a null `finished_at`.
