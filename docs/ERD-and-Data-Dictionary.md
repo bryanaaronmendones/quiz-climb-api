@@ -173,7 +173,7 @@ Named constraints: `fk_choices_question`, `uq_choices_question_position`, `uq_ch
 | `started_at` | `TIMESTAMPTZ` | Nullable | Match start time. |
 | `ended_at` | `TIMESTAMPTZ` | Nullable | Match end time. |
 
-Named constraints: `fk_game_sessions_question_set`, `fk_game_sessions_host`, `uq_game_sessions_join_code`, `ck_game_sessions_status`, `ck_game_sessions_join_code_digits`, `ck_game_sessions_time_order`.
+Named constraints: `fk_game_sessions_question_set`, `fk_game_sessions_host`, `uq_game_sessions_join_code`, `ck_game_sessions_status`, `ck_game_sessions_join_code_digits`, `ck_game_sessions_time_order`, `ck_game_sessions_running_started`, `ck_game_sessions_closed_ended`.
 
 ### `players`
 
@@ -205,7 +205,7 @@ The unique account/session pair lets a returning player rejoin the same seat. Th
 | `points_awarded` | `INTEGER` | Default `0`; greater than or equal to 0 | Points awarded for this answer. |
 | `answered_at` | `TIMESTAMPTZ` | Default `now()` | Submission or timeout time. |
 
-Named constraints: `fk_answers_player`, `fk_answers_question`, `fk_answers_choice_question`, `uq_one_answer` on (`player_id`, `question_id`), `ck_answers_response_time_nonnegative`, `ck_answers_points_nonnegative`.
+Named constraints: `fk_answers_player`, `fk_answers_question`, `fk_answers_choice_question`, `uq_one_answer` on (`player_id`, `question_id`), `ck_answers_response_time_nonnegative`, `ck_answers_points_nonnegative`, `ck_answers_timeout_incorrect`.
 
 The `choice_id` and `question_id` composite FK ensures a selected choice belongs to the answered question. The unique player/question pair rejects a second answer. The answer insert and corresponding `players.score` update must happen in one database transaction.
 
