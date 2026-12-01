@@ -7,7 +7,7 @@ module.exports = {
   name: 'QuizClimb',
   team: 'Team4 (3-2)',
   developer: 'bryanaaronmendones',
-  description: 'A web-based quiz game with 2D action gameplay.',
+  description: 'Answer quiz questions to climb through 2D action stages.',
   min_players: 1,               // change to the limits your game is designed for
   max_players: 30,
   version: pkg.version,         // read from package.json, do not edit here

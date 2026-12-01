@@ -1,7 +1,7 @@
 {
   "name": "quiz-climb-api",
   "version": "1.0.0",
-  "description": "Backend API for QuizClimb, a web-based quiz game with 2D action gameplay.",
+  "description": "Backend API for QuizClimb, where players answer quiz questions as they climb through 2D action stages.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -19,7 +19,7 @@
   "engines": {
     "node": ">=22"
   },
-  "author": "CHANGE_ME - your full name",
+  "author": "Bryan Aaron G. Mendones",
   "license": "ISC",
   "dependencies": {
     "dotenv": "^18.0.7",

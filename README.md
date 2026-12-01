@@ -1,10 +1,10 @@
-# Quiz-Climb API
+# QuizClimb API
 
-Backend API for Quiz-Climb, a tournament game for the SorSU Bulan Campus library.
+Backend API for QuizClimb, a web-based quiz game with 2D action gameplay.
 CS 313 Software Engineering 1, A.Y. 2026-2027.
 
-- Developer: Bryan Aaron G. Mendones ([bryanaaronmendones]), BSCS [3-2]
-- Group and game concept: [Team4]
+- Developer: Bryan Aaron G. Mendones (bryanaaronmendones), BSCS 3-2
+- Group and game concept: Team4 - QuizClimb
 
 This is my own build of my group's game concept. Every commit in this repository was made by me, with Git, on my own computer or in my own Codespace.
 
