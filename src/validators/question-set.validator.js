@@ -1,6 +1,6 @@
 const { body, param } = require('express-validator');
 
-const objectBody = body().isObject().withMessage('request body must be a JSON object');
+const objectBody = body().isObject().withMessage('body must be a JSON object');
 
 const title = () => body('title')
   .exists({ values: 'undefined' }).withMessage('title is required')
