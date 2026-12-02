@@ -12,5 +12,6 @@ router.use('/results', require('./results.routes'));
 // The Hub endpoints above stay public; module routes use the Week 11 identity.
 router.use(currentUser);
 router.use('/question-sets', require('./question-set.routes'));
+router.use('/sessions', require('./session.routes'));
 
 module.exports = router;
