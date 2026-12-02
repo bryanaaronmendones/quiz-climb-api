@@ -1,0 +1,82 @@
+{
+  "info": {
+    "name": "QuizClimb Week 11 - Question Sets",
+    "description": "CRUD, validation, role and owner checks for Module 1.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1" },
+    { "key": "hostSchoolId", "value": "2099-0001" },
+    { "key": "playerSchoolId", "value": "2099-0002" },
+    { "key": "questionSetId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "List own question sets (HOST, 200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }],
+        "url": "{{baseUrl}}/question-sets"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('host list returns 200 and an array', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+    },
+    {
+      "name": "Create question set (HOST, 201; owner ID cannot be spoofed)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Demo-User", "value": "{{hostSchoolId}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman QuizClimb Set\",\n  \"description\": \"Temporary Week 11 API check\",\n  \"is_public\": false,\n  \"created_by_user_id\": 999999\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/question-sets"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('set is created and spoofed owner is ignored', () => { pm.response.to.have.status(201); const item = pm.response.json(); pm.expect(item.question_set_id).to.be.a('number'); pm.expect(item.created_by_user_id).not.to.eql(999999); pm.collectionVariables.set('questionSetId', item.question_set_id); });"] } }]
+    },
+    {
+      "name": "Read created set (200)",
+      "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets/{{questionSetId}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('owner can read the set', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().question_set_id).to.eql(Number(pm.collectionVariables.get('questionSetId'))); });"] } }]
+    },
+    {
+      "name": "Patch created set (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-Demo-User", "value": "{{hostSchoolId}}" }],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman QuizClimb Set Updated\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/question-sets/{{questionSetId}}"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('owner can patch the set', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().title).to.eql('Postman QuizClimb Set Updated'); });"] } }]
+    },
+    {
+      "name": "Reject short title (400 VALIDATION_FAILED)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-Demo-User", "value": "{{hostSchoolId}}" }],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"ab\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/question-sets"
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('invalid title returns validation error', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().error.code).to.eql('VALIDATION_FAILED'); });"] } }]
+    },
+    {
+      "name": "Reject missing user (401 AUTH_REQUIRED)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/question-sets" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('missing identity returns 401', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().error.code).to.eql('AUTH_REQUIRED'); });"] } }]
+    },
+    {
+      "name": "Reject PLAYER role (403 FORBIDDEN)",
+      "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{playerSchoolId}}" }], "url": "{{baseUrl}}/question-sets" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('player role returns 403', () => { pm.response.to.have.status(403); pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"] } }]
+    },
+    {
+      "name": "Reject missing set (404 QUESTION_SET_NOT_FOUND)",
+      "request": { "method": "GET", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets/2147483647" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('unknown ID returns 404', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().error.code).to.eql('QUESTION_SET_NOT_FOUND'); });"] } }]
+    },
+    {
+      "name": "Delete created set (204)",
+      "request": { "method": "DELETE", "header": [{ "key": "X-Demo-User", "value": "{{hostSchoolId}}" }], "url": "{{baseUrl}}/question-sets/{{questionSetId}}" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('owner can delete the temporary set', () => { pm.response.to.have.status(204); pm.expect(pm.response.text()).to.eql(''); });"] } }]
+    }
+  ]
+}

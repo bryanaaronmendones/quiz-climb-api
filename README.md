@@ -58,6 +58,22 @@ Base URL: `http://localhost:3001/api/v1`
 | GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
 | GET | /results | Finished games, every player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
 
+## Week 11: Question Sets
+
+Base path: `/api/v1/question-sets`. These endpoints use the temporary `X-Demo-User` header from the Week 11 kit. Use a seeded account's school ID; the host account is `2099-0001`. This stand-in is for local coursework only and is disabled in production.
+
+| Method | Path | Who may call it | Success |
+|---|---|---|---|
+| GET | `/question-sets` | HOST or ADMIN | 200; a host sees their own sets, an admin sees all |
+| POST | `/question-sets` | HOST or ADMIN | 201 with the new set |
+| GET | `/question-sets/:id` | HOST or ADMIN | 200 when owned by caller or caller is ADMIN |
+| PATCH | `/question-sets/:id` | HOST or ADMIN | 200 with the changed set |
+| DELETE | `/question-sets/:id` | HOST or ADMIN | 204 with no body |
+
+The API uses the existing QuizClimb schema: `question_set_id`, `created_by_user_id`, `title` (3–100 characters), optional `description` (up to 2,000 characters), and `is_public` (boolean, defaults to false). The creator ID is always taken from the authenticated account; request-supplied IDs and timestamps are ignored. Only the owner or an admin can read, edit, or delete an individual set. A set referenced by a game cannot be deleted (`409 QUESTION_SET_IN_USE`).
+
+Postman test requests are saved in `postman/QuizClimb-Week11.postman_collection.json`.
+
 ### Results request and response
 
 Send `GET http://localhost:3001/api/v1/results` with the header `X-Hub-Key` set to your local `HUB_API_KEY` value. To filter by the game end time, add an ISO 8601 timestamp, for example `?since=2999-01-01T00:00:00Z`. A missing or incorrect key returns HTTP 401; an invalid timestamp returns HTTP 400.

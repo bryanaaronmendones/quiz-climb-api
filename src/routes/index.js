@@ -1,5 +1,6 @@
 // The single place that maps URLs to route files.
 const { Router } = require('express');
+const currentUser = require('../middlewares/current-user');
 
 const router = Router();
 
@@ -7,5 +8,9 @@ const router = Router();
 router.use('/health', require('./health.routes'));
 router.use('/game-info', require('./game-info.routes'));
 router.use('/results', require('./results.routes'));
+
+// The Hub endpoints above stay public; module routes use the Week 11 identity.
+router.use(currentUser);
+router.use('/question-sets', require('./question-set.routes'));
 
 module.exports = router;
