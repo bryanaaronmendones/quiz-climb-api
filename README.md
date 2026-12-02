@@ -60,7 +60,7 @@ Base URL: `http://localhost:3001/api/v1`
 
 ## Week 11: Question Sets
 
-Base path: `/api/v1/question-sets`. These endpoints use the temporary `X-Demo-User` header from the Week 11 kit. Use a seeded account's school ID; the host account is `2099-0001`. This stand-in is for local coursework only and is disabled in production.
+Base path: `/api/v1/question-sets`. These endpoints use the temporary `X-Demo-User` header from the Week 11 kit. Use a seeded account's school ID: host `2099-0001`, second host `2099-0007`, player `2099-0002`. This stand-in is for local coursework only and is disabled in production.
 
 | Method | Path | Who may call it | Success |
 |---|---|---|---|
@@ -72,7 +72,7 @@ Base path: `/api/v1/question-sets`. These endpoints use the temporary `X-Demo-Us
 
 The API uses the existing QuizClimb schema: `question_set_id`, `created_by_user_id`, `title` (3–100 characters), optional `description` (up to 2,000 characters), and `is_public` (boolean, defaults to false). The creator ID is always taken from the authenticated account; request-supplied IDs and timestamps are ignored. Only the owner or an admin can read, edit, or delete an individual set. A set referenced by a game cannot be deleted (`409 QUESTION_SET_IN_USE`).
 
-Postman test requests are saved in `postman/QuizClimb-Week11.postman_collection.json`.
+Run `npm run db:seed` to add the Week 11 second-host account without editing the Week 10 seeders. Postman test requests are saved in `postman/QuizClimb-Week11.postman_collection.json`.
 
 ### Results request and response
 
