@@ -26,13 +26,19 @@ Protected account requests use `Authorization: Bearer <token>`. Registration ign
 
 | Method and path | Access | Body | Success |
 |---|---|---|---|
-| `GET /question-sets` | HOST or ADMIN | — | 200; owned sets, or all sets for an admin |
+| `GET /question-sets?page=1&limit=10&sort=created_at&order=desc&search=term` | HOST or ADMIN | — | 200; paginated `{data, meta}` envelope; owned sets, or all sets for an admin |
 | `POST /question-sets` | HOST or ADMIN | `title`, optional `description`, optional `is_public` | 201; created set |
-| `GET /question-sets/{id}` | HOST or ADMIN | — | 200; owner or admin only |
-| `PATCH /question-sets/{id}` | HOST or ADMIN | One or more editable set fields | 200; updated set |
-| `DELETE /question-sets/{id}` | HOST or ADMIN | — | 204; deletion |
+| `GET /question-sets/{id}?include=questions` | HOST or ADMIN | — | 200; owner or admin only; `include=questions` adds questions and choices |
+| `PATCH /question-sets/{id}` | HOST or ADMIN | One or more editable set fields | 200; updated set; 409 once a game uses it |
+| `DELETE /question-sets/{id}` | HOST or ADMIN | — | 204; deletion; 409 once a game uses it |
+| `GET /question-sets/{id}/questions` | HOST or ADMIN | — | 200; ordered questions and choices |
+| `GET /question-sets/{id}/questions/{questionId}` | HOST or ADMIN | — | 200; one question with choices |
+| `POST /question-sets/{id}/questions` | HOST or ADMIN | `prompt`, optional `time_limit_seconds`, 2–6 `choices` with exactly one `is_correct: true` | 201; new question, choices, and server-assigned position |
+| `PATCH /question-sets/{id}/questions/{questionId}` | HOST or ADMIN | `prompt`, `time_limit_seconds`, and/or replacement `choices` | 200; updated question; 409 once a game uses the set |
+| `DELETE /question-sets/{id}/questions/{questionId}` | HOST or ADMIN | — | 204; deletion; 409 once a game uses the set |
+| `PUT /question-sets/{id}/cover` | HOST or ADMIN | Multipart field `cover`, PNG/JPEG up to 1 MB | 200; set with `/uploads/covers/...` URL; 400 type, 413 size |
 
-Question content is loaded from seeded or existing database rows; this API currently does not expose question editing routes. A set in use by a game cannot be deleted.
+List query values are validated; `limit` is 1–50 and `sort` is allow-listed (`title`, `created_at`, `updated_at`). Search matches title and description. Choices are created or replaced in a database transaction. The server assigns question and choice positions, and a set becomes read-only once a game session has been created for it.
 
 ## Games and gameplay
 

@@ -50,6 +50,8 @@ npm run dev
 | JWT_SECRET | (your own random 64-character hex value) | Signs login tokens. Keep the real value only in `.env`; never commit it. |
 | JWT_EXPIRES_IN | 1h | How long a login token is valid. |
 | CORS_ORIGINS | http://localhost:5173 | Comma-separated browser origins allowed to call the API. |
+| DATABASE_URL | (optional PostgreSQL URL) | Alternative to the five `DB_*` connection settings. Prefer your provider's private/internal URL. |
+| DB_SSL | false | Set to `true` if your PostgreSQL provider requires TLS. |
 | DB_NAME_TEST | quiz_climb_test | Optional; Jest/Supertest test database. Defaults to `<DB_NAME>_test`. |
 
 ## Endpoints (Hub Contract v1.2)
@@ -68,13 +70,16 @@ Base path: `/api/v1/question-sets`. These endpoints now use the Week 12 login to
 
 | Method | Path | Who may call it | Success |
 |---|---|---|---|
-| GET | `/question-sets` | HOST or ADMIN | 200; a host sees their own sets, an admin sees all |
+| GET | `/question-sets?page=1&limit=10&search=term&sort=title&order=asc` | HOST or ADMIN | 200; paginated `{data, meta}` envelope |
 | POST | `/question-sets` | HOST or ADMIN | 201 with the new set |
-| GET | `/question-sets/:id` | HOST or ADMIN | 200 when owned by caller or caller is ADMIN |
-| PATCH | `/question-sets/:id` | HOST or ADMIN | 200 with the changed set |
-| DELETE | `/question-sets/:id` | HOST or ADMIN | 204 with no body |
+| GET | `/question-sets/:id?include=questions` | HOST or ADMIN | 200 with optional nested questions and choices |
+| PATCH | `/question-sets/:id` | HOST or ADMIN | 200 with the changed set; 409 after a game uses it |
+| DELETE | `/question-sets/:id` | HOST or ADMIN | 204; 409 after a game uses it |
+| GET, POST | `/question-sets/:id/questions` | HOST or ADMIN | List or add ordered questions with 2–6 choices and exactly one correct answer |
+| GET, PATCH, DELETE | `/question-sets/:id/questions/:questionId` | HOST or ADMIN | Read, edit, or remove a question; sets used by a game are frozen |
+| PUT | `/question-sets/:id/cover` | HOST or ADMIN | Upload PNG/JPEG up to 1 MB |
 
-The API uses the existing QuizClimb schema: `question_set_id`, `created_by_user_id`, `title` (3–100 characters), optional `description` (up to 2,000 characters), and `is_public` (boolean, defaults to false). The creator ID is always taken from the authenticated account; request-supplied IDs and timestamps are ignored. Only the owner or an admin can read, edit, or delete an individual set. A set referenced by a game cannot be deleted (`409 QUESTION_SET_IN_USE`).
+The API uses the existing QuizClimb schema: `question_set_id`, `created_by_user_id`, `title` (3–100 characters), optional `description` (up to 2,000 characters), and `is_public` (boolean, defaults to false). The creator ID is always taken from the authenticated account; request-supplied IDs and timestamps are ignored. Search and sort inputs are validated, and question positions are assigned by the server. Once a game session is created for a set, its fields, questions, choices, and cover are frozen.
 
 Run `npm run db:seed` to add the Week 11 second-host account without editing the Week 10 seeders. Postman requests for Weeks 11 and 12 are saved in `postman/QuizClimb-Week11-12.postman_collection.json`.
 
@@ -118,7 +123,7 @@ Jest and Supertest run with `npm test`. They use a separate database named `<DB_
 
 ## Deployment
 
-The Render Blueprint is in `render.yaml`. Its `start:render` command runs migrations, loads the idempotent seed data, creates the configured admin account if needed, and then starts the API. Create the service and database from the Blueprint, then set its private `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` values in Render. After the service is live, verify `/api/v1/health` and `/api/v1/game-info`, then record the assigned HTTPS API base here using the `Live API:` label.
+The Render Blueprint is in `render.yaml`. Its `start:render` command runs pending migrations, creates the configured admin account if needed, and starts the API; it does not load development seed data in production. Set private `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` values in Render. The API enables Helmet security headers, trusts one reverse proxy, and allows only configured browser origins. After deployment, verify `/api/v1/health` and `/api/v1/game-info`, then record the assigned HTTPS API base here using the `Live API:` label.
 
 Live API: https://quiz-climb-api-bryanaaronmendones.onrender.com/api/v1
 
@@ -132,3 +137,5 @@ Live API: https://quiz-climb-api-bryanaaronmendones.onrender.com/api/v1
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
+| npm run docs:check | Parses OpenAPI and verifies the version, summaries, and responses |
+| npm run test:coverage | Runs Jest with coverage enabled |

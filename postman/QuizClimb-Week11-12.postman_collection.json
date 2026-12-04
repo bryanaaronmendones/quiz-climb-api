@@ -919,7 +919,7 @@
                 "exec": [
                   "pm.test(\"finds the seeded playable question set\", function () {",
                   "  pm.response.to.have.status(200);",
-                  "  const set = pm.response.json().find((item) => item.title === \"QuizClimb Demo: Starter Questions\");",
+                  "  const set = pm.response.json().data.find((item) => item.title === \"QuizClimb Demo: Starter Questions\");",
                   "  pm.expect(set, \"seeded question set\").to.exist;",
                   "  pm.collectionVariables.set(\"seedSetId\", String(set.question_set_id));",
                   "});"
@@ -3547,7 +3547,10 @@
                 "exec": [
                   "pm.test(\"host can list question sets\", function () {",
                   "  pm.response.to.have.status(200);",
-                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.all.keys(\"data\", \"meta\");",
+                  "  pm.expect(body.data).to.be.an(\"array\");",
+                  "  pm.expect(body.meta).to.include.keys(\"page\", \"limit\", \"total\", \"pages\");",
                   "});"
                 ]
               }

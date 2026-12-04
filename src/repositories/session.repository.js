@@ -4,8 +4,8 @@ function findByCode(code, options = {}) {
   return GameSession.findOne({ where: { join_code: code }, ...options });
 }
 
-function create(data) {
-  return GameSession.create(data);
+function create(data, options = {}) {
+  return GameSession.create(data, options);
 }
 
 function update(session, changes, options = {}) {

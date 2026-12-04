@@ -1,4 +1,5 @@
-const { body, param } = require('express-validator');
+const { body, param, query } = require('express-validator');
+const { pageRules, sortRules } = require('./list.validator');
 
 const objectBody = body().isObject().withMessage('body must be a JSON object');
 
@@ -46,4 +47,15 @@ const patchRules = [
 
 const idRules = [idRule];
 
-module.exports = { createRules, patchRules, idRules };
+const listRules = [
+  ...pageRules,
+  ...sortRules(['title', 'created_at', 'updated_at']),
+  query('search').optional().isString().withMessage('search must be text').trim().isLength({ max: 100 }),
+  query('include').optional().isIn(['questions']).withMessage('include must be questions'),
+];
+
+const getRules = [idRule,
+  query('include').optional().isIn(['questions']).withMessage('include must be questions'),
+];
+
+module.exports = { createRules, patchRules, idRules, listRules, getRules };

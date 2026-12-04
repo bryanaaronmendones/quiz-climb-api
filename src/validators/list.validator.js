@@ -15,4 +15,9 @@ function sortRules(columns) {
   ];
 }
 
-module.exports = { pageRules, sortRules };
+const paginationRules = [
+  ...pageRules,
+  ...sortRules(['created_at']),
+];
+
+module.exports = { pageRules, sortRules, paginationRules };

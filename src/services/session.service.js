@@ -19,32 +19,35 @@ function newJoinCode() {
 }
 
 async function create(questionSetId, user) {
-  const questionSet = await questionSetRepository.findById(questionSetId);
-  if (!questionSet) {
-    throw notFound('QUESTION_SET_NOT_FOUND', `Question set ${questionSetId} was not found.`);
-  }
-
-  const mayUseQuestionSet = questionSet.created_by_user_id === user.user_id
-    || questionSet.is_public
-    || user.role === 'ADMIN';
-  if (!mayUseQuestionSet) {
-    throw forbidden('This question set belongs to another host.');
-  }
-
-  for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
-    try {
-      return await sessionRepository.create({
-        question_set_id: questionSet.question_set_id,
-        host_user_id: user.user_id,
-        join_code: newJoinCode(),
-        status: 'WAITING',
-      });
-    } catch (error) {
-      if (constraintOf(error) !== 'uq_game_sessions_join_code') throw error;
+  return sequelize.transaction(async (transaction) => {
+    const questionSet = await questionSetRepository.findById(questionSetId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!questionSet) {
+      throw notFound('QUESTION_SET_NOT_FOUND', `Question set ${questionSetId} was not found.`);
     }
-  }
 
-  throw conflict('SESSION_CODE_UNAVAILABLE', 'Could not create a unique game code. Please try again.');
+    const mayUseQuestionSet = questionSet.created_by_user_id === user.user_id
+      || questionSet.is_public
+      || user.role === 'ADMIN';
+    if (!mayUseQuestionSet) throw forbidden('This question set belongs to another host.');
+
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
+      try {
+        return await sessionRepository.create({
+          question_set_id: questionSet.question_set_id,
+          host_user_id: user.user_id,
+          join_code: newJoinCode(),
+          status: 'WAITING',
+        }, { transaction });
+      } catch (error) {
+        if (constraintOf(error) !== 'uq_game_sessions_join_code') throw error;
+      }
+    }
+
+    throw conflict('SESSION_CODE_UNAVAILABLE', 'Could not create a unique game code. Please try again.');
+  });
 }
 
 async function findOrFail(code) {

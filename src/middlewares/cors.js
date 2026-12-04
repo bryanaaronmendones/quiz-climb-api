@@ -7,7 +7,7 @@ function cors(allowedOrigins) {
     res.vary('Origin');
     if (origin && allowed.has(origin)) {
       res.set('Access-Control-Allow-Origin', origin);
-      res.set('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+      res.set('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
       res.set('Access-Control-Allow-Headers', 'Authorization,Content-Type,X-Hub-Key');
     }
     if (req.method === 'OPTIONS') return res.status(204).end();

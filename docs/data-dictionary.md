@@ -25,6 +25,7 @@ The schema is created by the ordered migrations in `db/migrations`. PostgreSQL u
 | `title` | varchar(100) | Required question-set title |
 | `description` | text | Optional explanatory text |
 | `is_public` | boolean | Required; defaults to false |
+| `cover_url` | varchar(500) | Nullable public path for the uploaded PNG/JPEG cover |
 | `created_at` | timestamp | Creation time |
 | `updated_at` | timestamp | Last edit time |
 

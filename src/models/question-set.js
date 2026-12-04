@@ -5,6 +5,7 @@ module.exports = (sequelize, DataTypes) => sequelize.define('QuestionSet', {
   title: { type: DataTypes.STRING(100), allowNull: false },
   description: { type: DataTypes.TEXT, allowNull: true },
   is_public: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+  cover_url: { type: DataTypes.STRING(500), allowNull: true },
   created_at: { type: DataTypes.DATE, allowNull: false },
   updated_at: { type: DataTypes.DATE, allowNull: false },
 }, {

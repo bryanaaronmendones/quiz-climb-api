@@ -1,5 +1,7 @@
 // HTTP tests with supertest: a real request goes through the whole app
 // (middleware, validator, controller, service, repository) to the TEST database.
+process.env.CORS_ORIGINS ||= 'http://hub.cs313.test';
+
 const { app, request } = require('../setup/helpers');
 const { sequelize } = require('../../src/models');
 

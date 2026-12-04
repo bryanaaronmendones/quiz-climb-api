@@ -63,6 +63,51 @@ components:
             - PLAYER
             - HOST
             - ADMIN
+    Choice:
+      type: object
+      properties:
+        choice_id:
+          type: integer
+        choice_text:
+          type: string
+        position:
+          type: integer
+        is_correct:
+          type: boolean
+    Question:
+      type: object
+      properties:
+        question_id:
+          type: integer
+        prompt:
+          type: string
+        position:
+          type: integer
+        time_limit_seconds:
+          type: integer
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Choice"
+    QuestionSetPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            pages:
+              type: integer
 paths:
   /health:
     get:
@@ -240,16 +285,36 @@ paths:
             minimum: 1
   /question-sets:
     get:
-      summary: List sets available to the host
+      summary: Search, sort, and paginate sets available to the host
       tags:
         - QuizClimb API
       security: &a2
         - bearerAuth: []
       responses:
         "200":
-          description: Question sets
+          description: Paginated question sets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionSetPage"
         "401": *a1
         "403": *a1
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [title, created_at, updated_at] }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc] }
     post:
       summary: Create a question set
       tags:
@@ -292,6 +357,11 @@ paths:
         "404": *a1
       parameters:
         - *a3
+        - name: include
+          in: query
+          schema:
+            type: string
+            enum: [questions]
     patch:
       summary: Update a question set
       tags:
@@ -319,6 +389,164 @@ paths:
         "404": *a1
       parameters:
         - *a3
+  /question-sets/{id}/questions:
+    get:
+      summary: List ordered questions in a set
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+      responses:
+        "200":
+          description: Questions and choices, including correct-answer flags for the owner
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+    post:
+      summary: Add a question with its choices
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt, choices]
+              properties:
+                prompt:
+                  type: string
+                time_limit_seconds:
+                  type: integer
+                  minimum: 1
+                  maximum: 600
+                  default: 20
+                choices:
+                  type: array
+                  minItems: 2
+                  maxItems: 6
+                  items:
+                    type: object
+                    required: [choice_text, is_correct]
+                    properties:
+                      choice_text: { type: string }
+                      is_correct: { type: boolean }
+      responses:
+        "201":
+          description: Created question; position assigned by server
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+  /question-sets/{id}/questions/{questionId}:
+    get:
+      summary: Read a question and its choices
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Question with choices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+    patch:
+      summary: Update a question or replace its choices
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt: { type: string }
+                time_limit_seconds: { type: integer, minimum: 1, maximum: 600 }
+                choices:
+                  type: array
+                  minItems: 2
+                  maxItems: 6
+                  items:
+                    type: object
+                    required: [choice_text, is_correct]
+                    properties:
+                      choice_text: { type: string }
+                      is_correct: { type: boolean }
+      responses:
+        "200":
+          description: Updated question
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+    delete:
+      summary: Delete an unused question
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "204": { description: Deleted }
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+  /question-sets/{id}/cover:
+    put:
+      summary: Upload or replace a question-set cover
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cover]
+              properties:
+                cover:
+                  type: string
+                  format: binary
+      responses:
+        "200": { description: Updated question set with cover URL }
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "413": { description: Cover exceeds 1 MB }
     delete:
       summary: Delete an unused question set
       tags:

@@ -79,7 +79,7 @@ test('a host can start a game, players can join, and the current question can be
   const playerOneToken = await bearer(PLAYER_ONE);
   const playerTwoToken = await bearer(PLAYER_TWO);
   const sets = await request(app).get('/api/v1/question-sets').set('Authorization', hostToken);
-  const demoSet = sets.body.find((set) => set.title === 'QuizClimb Demo: Starter Questions');
+  const demoSet = sets.body.data.find((set) => set.title === 'QuizClimb Demo: Starter Questions');
   expect(demoSet).toBeDefined();
 
   const created = await request(app).post('/api/v1/sessions').set('Authorization', hostToken)

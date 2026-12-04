@@ -27,4 +27,36 @@ function findChoice(choiceId, options = {}) {
   return Choice.findByPk(choiceId, options);
 }
 
-module.exports = { countBySet, findById, findAtPosition, findChoice };
+function listBySet(questionSetId, options = {}) {
+  return Question.findAll({
+    where: { question_set_id: questionSetId },
+    include: [{ model: Choice, as: 'choices', attributes: ['choice_id', 'choice_text', 'position', 'is_correct'] }],
+    order: [['position', 'ASC'], [{ model: Choice, as: 'choices' }, 'position', 'ASC']],
+    ...options,
+  });
+}
+
+function findInSet(questionSetId, questionId, options = {}) {
+  return Question.findOne({
+    where: { question_set_id: questionSetId, question_id: questionId },
+    include: [{ model: Choice, as: 'choices', attributes: ['choice_id', 'choice_text', 'position', 'is_correct'] }],
+    order: [[{ model: Choice, as: 'choices' }, 'position', 'ASC']],
+    ...options,
+  });
+}
+
+async function nextPosition(questionSetId, options = {}) {
+  const max = await Question.max('position', { where: { question_set_id: questionSetId }, ...options });
+  return Number(max || 0) + 1;
+}
+
+function create(data, options = {}) { return Question.create(data, options); }
+function update(question, data, options = {}) { return question.update(data, options); }
+function remove(question, options = {}) { return question.destroy(options); }
+function createChoices(rows, options = {}) { return Choice.bulkCreate(rows, options); }
+function removeChoices(questionId, options = {}) { return Choice.destroy({ where: { question_id: questionId }, ...options }); }
+
+module.exports = {
+  countBySet, findById, findAtPosition, findChoice, listBySet, findInSet,
+  nextPosition, create, update, remove, createChoices, removeChoices,
+};
