@@ -35,7 +35,7 @@ Migrations and seeders are repeatable; `npm run db:check` reports row counts. `n
 
 ## Deployment
 
-`render.yaml` describes a Node web service and PostgreSQL database in Singapore. Set `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` in the deployment dashboard; the blueprint generates `JWT_SECRET` and maps database fields to the API's `DB_*` settings. The start command is `npm start`; health is checked at `/api/v1/health`. Add the assigned HTTPS API address to the project README after the service is deployed and verified.
+`render.yaml` describes a Node web service and PostgreSQL database in Singapore. Set `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` in the deployment dashboard; the blueprint generates `JWT_SECRET` and maps database fields to the API's `DB_*` settings. The `start:render` command applies migrations, loads seed data, creates the configured admin if needed, and starts the API; health is checked at `/api/v1/health`. Add the assigned HTTPS API address to the project README after the service is deployed and verified.
 
 ## Design decisions
 
