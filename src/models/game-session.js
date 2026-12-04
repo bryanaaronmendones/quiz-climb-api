@@ -6,6 +6,8 @@ module.exports = (sequelize, DataTypes) => sequelize.define('GameSession', {
   host_user_id: { type: DataTypes.INTEGER, allowNull: false },
   join_code: { type: DataTypes.CHAR(6), allowNull: false },
   status: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'WAITING' },
+  current_position: { type: DataTypes.SMALLINT, allowNull: true },
+  question_started_at: { type: DataTypes.DATE, allowNull: true },
   created_at: { type: DataTypes.DATE, allowNull: false },
   started_at: { type: DataTypes.DATE, allowNull: true },
   ended_at: { type: DataTypes.DATE, allowNull: true },

@@ -1,6 +1,8 @@
 const { randomInt } = require('crypto');
 const questionSetRepository = require('../repositories/question-set.repository');
+const questionRepository = require('../repositories/question.repository');
 const sessionRepository = require('../repositories/session.repository');
+const { sequelize } = require('../models');
 const { constraintOf } = require('../errors/db-errors');
 const { forbidden, notFound, conflict } = require('../errors/app-error');
 
@@ -55,20 +57,69 @@ function get(code) {
   return findOrFail(code);
 }
 
-async function changeStatus(code, status, user) {
-  const session = await findOrFail(code);
-  if (session.host_user_id !== user.user_id && user.role !== 'ADMIN') {
-    throw forbidden('This game belongs to another host.');
-  }
+async function changeStatus(code, { status, currentPosition }, user) {
+  return sequelize.transaction(async (transaction) => {
+    const session = await sessionRepository.findByCode(code, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!session) throw notFound('SESSION_NOT_FOUND', `Game ${code} was not found.`);
+    if (session.host_user_id !== user.user_id && user.role !== 'ADMIN') {
+      throw forbidden('This game belongs to another host.');
+    }
 
-  if (!NEXT_STATUS[session.status] || !NEXT_STATUS[session.status].includes(status)) {
-    throw conflict('INVALID_STATUS_CHANGE', `A ${session.status} game cannot become ${status}.`);
-  }
+    const now = new Date();
+    const changes = {};
+    if (status !== undefined) {
+      if (!NEXT_STATUS[session.status] || !NEXT_STATUS[session.status].includes(status)) {
+        throw conflict('INVALID_STATUS_CHANGE', `A ${session.status} game cannot become ${status}.`);
+      }
+      changes.status = status;
+      if (status === 'RUNNING') {
+        const questionCount = await questionRepository.countBySet(session.question_set_id, { transaction });
+        if (questionCount === 0) {
+          throw conflict('NO_QUESTIONS', 'Add at least one question before starting this game.');
+        }
+        changes.started_at = now;
+        changes.current_position = 1;
+        changes.question_started_at = now;
+      }
+      if (status === 'CLOSED') changes.ended_at = now;
+    }
 
-  const changes = { status };
-  if (status === 'RUNNING') changes.started_at = new Date();
-  if (status === 'CLOSED') changes.ended_at = new Date();
-  return sessionRepository.update(session, changes);
+    if (currentPosition !== undefined) {
+      const effectiveStatus = changes.status || session.status;
+      if (effectiveStatus !== 'RUNNING') {
+        throw conflict('GAME_NOT_RUNNING', 'Questions can only advance while the game is RUNNING.');
+      }
+      if (changes.status === 'RUNNING') {
+        if (currentPosition !== 1) {
+          throw conflict('NOT_NEXT_QUESTION', 'Starting a game always selects question 1.');
+        }
+      } else {
+        const priorPosition = changes.current_position ?? session.current_position;
+        if (priorPosition == null) {
+          if (currentPosition !== 1) {
+            throw conflict('NOT_NEXT_QUESTION', 'The first question must be position 1.');
+          }
+          changes.current_position = 1;
+          changes.question_started_at = now;
+        } else {
+          const questionCount = await questionRepository.countBySet(session.question_set_id, { transaction });
+          if (currentPosition > questionCount) {
+            throw conflict('NO_MORE_QUESTIONS', 'There are no more questions in this game.');
+          }
+          if (currentPosition !== priorPosition + 1) {
+            throw conflict('NOT_NEXT_QUESTION', 'Only the next question can be selected.');
+          }
+          changes.current_position = currentPosition;
+          changes.question_started_at = now;
+        }
+      }
+    }
+
+    return sessionRepository.update(session, changes, { transaction });
+  });
 }
 
 module.exports = { create, findOrFail, get, changeStatus };

@@ -20,4 +20,9 @@ module.exports = {
     code: 'NICKNAME_TAKEN',
     message: 'That nickname is already used in this game.',
   },
+  uq_one_answer: {
+    status: 409,
+    code: 'ANSWER_ALREADY_SUBMITTED',
+    message: 'You have already answered this question.',
+  },
 };

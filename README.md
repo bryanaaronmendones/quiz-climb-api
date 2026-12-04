@@ -74,7 +74,7 @@ Base path: `/api/v1/question-sets`. These endpoints now use the Week 12 login to
 
 The API uses the existing QuizClimb schema: `question_set_id`, `created_by_user_id`, `title` (3–100 characters), optional `description` (up to 2,000 characters), and `is_public` (boolean, defaults to false). The creator ID is always taken from the authenticated account; request-supplied IDs and timestamps are ignored. Only the owner or an admin can read, edit, or delete an individual set. A set referenced by a game cannot be deleted (`409 QUESTION_SET_IN_USE`).
 
-Run `npm run db:seed` to add the Week 11 second-host account without editing the Week 10 seeders. Postman test requests are saved in `postman/QuizClimb-Week11.postman_collection.json`.
+Run `npm run db:seed` to add the Week 11 second-host account without editing the Week 10 seeders. Postman requests for Weeks 11 and 12 are saved in `postman/QuizClimb-Week11-12.postman_collection.json`.
 
 ## Week 12: Accounts and authentication
 
@@ -90,7 +90,13 @@ Each player row returned by the repository contains exactly `session_code`, `sta
 
 ## What "completed" means in my game
 
-A player completed a session by reaching its final stage. Wrong or timed-out answers do not prevent completion; a player who leaves before reaching the final stage has a null `finished_at`.
+A player completed a session by answering every question in order. Wrong or late answers award zero points but still count as answered; a player who leaves before answering every question has a null `finished_at`.
+
+## Week 13: Gameplay
+
+Starting a session sets its current question to position 1 and records `question_started_at` on the server. The host advances it with `PATCH /api/v1/sessions/:code` and `current_position`; only the next position is accepted. `GET /api/v1/sessions/:code/question` returns the current prompt and choices without exposing the correct choice. A seated player submits only `question_id` and `choice_id` to `POST /api/v1/sessions/:code/answers`. The server measures elapsed milliseconds, checks correctness, records the answer, updates the score, and marks the player complete after all questions are answered. One answer per player per question is enforced by the database.
+
+Scoring uses a 1,000-point base: `round(1000 × (1 − elapsed_ms / (2 × time_limit_ms)))` for a correct answer received on time; wrong or late answers earn zero. For a 20-second question, an answer at 10 seconds earns 750 points and one at the limit earns 500. `GET /api/v1/sessions/:code/leaderboard?limit=10` returns the leaders, with tied scores sharing rank.
 
 ## Tables
 

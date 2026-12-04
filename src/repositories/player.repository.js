@@ -2,8 +2,8 @@ const { Op } = require('sequelize');
 const { GameSession, Player } = require('../models');
 
 // One account has at most one seat in a given game. This is the rejoin lookup.
-function findSeat(sessionId, userId) {
-  return Player.findOne({ where: { session_id: sessionId, user_id: userId } });
+function findSeat(sessionId, userId, options = {}) {
+  return Player.findOne({ where: { session_id: sessionId, user_id: userId }, ...options });
 }
 
 // Enforce QuizClimb's one-game-at-a-time rule for a new seat. A seat in the
@@ -31,12 +31,21 @@ function create(data) {
 
 // Only game-facing seat data is selected; account IDs and personal details are
 // not needed by the player-list response.
-function listBySession(sessionId) {
+function listBySession(sessionId, options = {}) {
   return Player.findAll({
     where: { session_id: sessionId },
     attributes: ['player_id', 'nickname', 'score', 'highest_stage_reached', 'joined_at', 'finished_at'],
     order: [['score', 'DESC'], ['joined_at', 'ASC']],
+    ...options,
   });
+}
+
+function incrementScore(playerId, points, options = {}) {
+  return Player.increment('score', { by: points, where: { player_id: playerId }, ...options });
+}
+
+function markFinished(playerId, finishedAt, options = {}) {
+  return Player.update({ finished_at: finishedAt }, { where: { player_id: playerId }, ...options });
 }
 
 module.exports = {
@@ -45,4 +54,6 @@ module.exports = {
   countBySession,
   create,
   listBySession,
+  incrementScore,
+  markFinished,
 };
