@@ -120,6 +120,8 @@ Jest and Supertest run with `npm test`. They use a separate database named `<DB_
 
 The Render Blueprint is in `render.yaml`. Its `start:render` command runs migrations, loads the idempotent seed data, creates the configured admin account if needed, and then starts the API. Create the service and database from the Blueprint, then set its private `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` values in Render. After the service is live, verify `/api/v1/health` and `/api/v1/game-info`, then record the assigned HTTPS API base here using the `Live API:` label.
 
+Live API: https://quiz-climb-api-bryanaaronmendones.onrender.com/api/v1
+
 ## Database scripts
 
 | Command | What it does |
