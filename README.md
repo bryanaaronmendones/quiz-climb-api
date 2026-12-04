@@ -112,7 +112,7 @@ Scoring uses a 1,000-point base: `round(1000 × (1 − elapsed_ms / (2 × time_l
 
 ## API documentation and portfolio
 
-With the API running, open `http://localhost:3001/api/v1/docs/` for Swagger UI or `http://localhost:3001/api/v1/openapi.json` for the OpenAPI contract. The portfolio documents are in `docs/`: [technical specification](docs/technical-spec.md), [data dictionary](docs/data-dictionary.md), [API reference](docs/api-reference.md), [user guide](docs/user-guide.md), and [SE2 handoff](docs/se2-handoff.md). The six architecture and design drawings are in `docs/diagrams/`.
+With the API running, open `http://localhost:3001/api/v1/docs/` for Swagger UI or `http://localhost:3001/api/v1/openapi.json` for the OpenAPI contract. The portfolio documents are in `docs/`: [technical specification](docs/technical-spec.md), [data dictionary](docs/data-dictionary.md), [API reference](docs/api-reference.md), [user guide](docs/user-guide.md), [test report](docs/test-report.md), and [SE2 handoff](docs/se2-handoff.md). The six architecture and design drawings are in `docs/diagrams/`.
 
 Jest and Supertest run with `npm test`. They use a separate database named `<DB_NAME>_test` (or `DB_NAME_TEST` if set) so the development database is not used for test setup. The exported Postman collection is `postman/QuizClimb-Week11-12.postman_collection.json`.
 
