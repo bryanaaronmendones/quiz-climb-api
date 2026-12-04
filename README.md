@@ -47,6 +47,8 @@ npm run dev
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
+| JWT_SECRET | (your own random 64-character hex value) | Signs login tokens. Keep the real value only in `.env`; never commit it. |
+| JWT_EXPIRES_IN | 1h | How long a login token is valid. |
 
 ## Endpoints (Hub Contract v1.2)
 
@@ -60,7 +62,7 @@ Base URL: `http://localhost:3001/api/v1`
 
 ## Week 11: Question Sets
 
-Base path: `/api/v1/question-sets`. These endpoints use the temporary `X-Demo-User` header from the Week 11 kit. Use a seeded account's school ID: host `2099-0001`, second host `2099-0007`, player `2099-0002`. This stand-in is for local coursework only and is disabled in production.
+Base path: `/api/v1/question-sets`. These endpoints now use the Week 12 login token. Log in at `/auth/login` and send `Authorization: Bearer <token>`; the old `X-Demo-User` header no longer authenticates callers. Demo accounts use the coursework-only password `ClimbDemo2026!`; host `2099-0001`, second host `2099-0007`, and player `2099-0002` are seeded examples.
 
 | Method | Path | Who may call it | Success |
 |---|---|---|---|
@@ -73,6 +75,12 @@ Base path: `/api/v1/question-sets`. These endpoints use the temporary `X-Demo-Us
 The API uses the existing QuizClimb schema: `question_set_id`, `created_by_user_id`, `title` (3–100 characters), optional `description` (up to 2,000 characters), and `is_public` (boolean, defaults to false). The creator ID is always taken from the authenticated account; request-supplied IDs and timestamps are ignored. Only the owner or an admin can read, edit, or delete an individual set. A set referenced by a game cannot be deleted (`409 QUESTION_SET_IN_USE`).
 
 Run `npm run db:seed` to add the Week 11 second-host account without editing the Week 10 seeders. Postman test requests are saved in `postman/QuizClimb-Week11.postman_collection.json`.
+
+## Week 12: Accounts and authentication
+
+Register a player with `POST /api/v1/auth/register` using `school_id`, `full_name`, `email`, and `password`. Public registration always creates a `PLAYER`; it ignores any submitted role. Log in with `POST /api/v1/auth/login` using `school_id` and `password`; use the returned JWT as `Authorization: Bearer <token>`. `GET /api/v1/auth/me` returns the signed-in account. The password is stored as a bcrypt hash and is never included in API responses.
+
+Only an `ADMIN` can use `GET /api/v1/users` or `PATCH /api/v1/users/:id/role`. An admin cannot change their own role. The fictional seeded accounts all use the demo-only password above; do not reuse it for a real account.
 
 ### Results request and response
 

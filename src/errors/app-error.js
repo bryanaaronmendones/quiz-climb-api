@@ -1,4 +1,6 @@
-// Expected API errors. Services throw these; the error handler sends the JSON.
+// An error the client is allowed to see. It carries the HTTP status, a code
+// for programs to check and a message for people to read.
+// Services throw these. The error handler turns them into the shared error JSON.
 class AppError extends Error {
   constructor(status, code, message, details) {
     super(message);
@@ -10,7 +12,7 @@ class AppError extends Error {
 }
 
 const badRequest = (code, message, details) => new AppError(400, code, message, details);
-const unauthorized = (message = 'Send the X-Demo-User header for a seeded account.') => new AppError(401, 'AUTH_REQUIRED', message);
+const unauthorized = (message = 'Log in first: send the header Authorization: Bearer <token>.', code = 'AUTH_REQUIRED') => new AppError(401, code, message);
 const forbidden = (message = 'You are not allowed to do that.') => new AppError(403, 'FORBIDDEN', message);
 const notFound = (code, message) => new AppError(404, code, message);
 const conflict = (code, message) => new AppError(409, code, message);
