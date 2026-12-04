@@ -13,7 +13,7 @@
 | Repository | [bryanaaronmendones/quiz-climb-api](https://github.com/bryanaaronmendones/quiz-climb-api) |
 | Branch checked | `feature/question-bank` (local working tree) |
 | Release/version | `v1.0.0` in `package.json`; no release tag verified |
-| Commit checked by latest CI | Current question-bank changes are not yet in CI. The last recorded successful base check was commit `232973b` on `feature/auth`. |
+| Commit checked by latest CI | `73a6d3f` on `feature/question-bank`; CS 313 check #21 passed. |
 | Live API | <https://quiz-climb-api-bryanaaronmendones.onrender.com/api/v1> |
 | Test date | December 4, 2026 |
 | Node version | Local: `v24.22.0` in the available shell; GitHub Actions: Node 22 |
@@ -37,7 +37,7 @@ The checks cover the account and question-set APIs, game sessions and player joi
 | 6 | Jest coverage | Jest 30.5.2 | Local test database | 82.65% statements, 51.97% branches, 82.1% functions, 84.7% lines in the latest local coverage run. |
 | 7 | Swagger UI | Served at `/api/v1/docs/` | Local and deployed API | CI verified the docs route; the required Authorize/Try it out comparison screenshots are still needed. |
 | 8 | Browser and curl | Versions not recorded | Local and deployed API | Hub-key, CORS, error, and live checks; command/response screenshots remain to be added. |
-| 9 | GitHub Actions and Render | GitHub Actions; Render free service | CI machine and deployed service | Clean database/contract check and live API smoke checks. |
+| 9 | GitHub Actions and Render | GitHub Actions; Render free service | CI machine and deployed service | CS 313 check #21 passed all 56 scorecard checks, including a clean database, 80 Postman requests / 75 tests, gameplay results, Jest (30 tests), and live API smoke checks. |
 
 ### 2.3 Test accounts
 
@@ -137,11 +137,11 @@ The code and CI tests cover Hub-key protection, listed/unlisted CORS origins, in
 
 ### 10.1 GitHub Actions
 
-The last recorded successful run is on `feature/auth`, not `main`, and predates the current question-bank changes. The current local branch has not yet been pushed, so its CI status is unknown. The CI job uses Node 22 and PostgreSQL 16 and creates a fresh database.
+The latest recorded run is on `feature/question-bank`, not `main`. It completed successfully on December 5, 2026. GitHub Actions reports all 56 checks passing. The CI job uses Node 22 and PostgreSQL 16 and creates a fresh database.
 
-- Commit checked: `232973b` (base branch only)
-- Run: [CS 313 check #20](https://github.com/bryanaaronmendones/quiz-climb-api/actions/runs/47363346830)
-- Result: success for the base branch only; do not treat this as verification of current local changes.
+- Commit: `73a6d3f`
+- Run: [CS 313 check #21](https://github.com/bryanaaronmendones/quiz-climb-api/actions/runs/47390913069)
+- Result: success; 56 checks passed.
 
 The template specifically asks for the latest run on `main` and a screenshot of the Summary tab with scorecard A-O. That evidence is pending; this report does not claim that `feature/auth` has been merged into `main`.
 
@@ -177,7 +177,7 @@ The template asks for screenshot S10.2 of the live `/results` response. It is st
 |---|---|---:|---:|---|
 | Postman manual | 25 individually logged cases | Pending | Pending | Manual table and S3 screenshots required. |
 | Postman Runner | 80 request definitions; 75 assertions in the recorded run | 75 assertions | 0 | S4 screenshots; Newman not run/documented. |
-| Jest unit + Supertest | 30 tests across 7 suites in the current local run | 30 | 0 | Current branch still needs CI run; add S6.1 screenshot. |
+| Jest unit + Supertest | 30 tests across 7 suites | 30 | 0 | Add S6.1 screenshot from your own run. |
 | Swagger, browser/curl, live | CI route checks and two prior live smoke checks | Partial | Not fully recorded | Required manual response comparisons and screenshots remain. |
 
 ### 11.3 Conclusion
@@ -191,6 +191,7 @@ The template asks for screenshot S10.2 of the live `/results` response. It is st
 - [ ] Add the complete `npm test` output screenshot and coverage totals/screenshot.
 - [ ] Compare three Swagger operations and capture S8.1-S8.2.
 - [ ] Capture SEC-03/SEC-04 curl evidence; redact keys and tokens.
-- [ ] Push this branch, review its Actions scorecard, and complete the live gameplay/results smoke test.
+- [x] Push this branch and confirm every Actions scorecard check passes.
+- [ ] Complete and capture the manual live gameplay/results smoke test.
 - [ ] Write and sign the conclusion yourself.
 - [ ] Export the finished report to PDF, save a copy as `docs/test-report.pdf`, then commit and push the final report.
