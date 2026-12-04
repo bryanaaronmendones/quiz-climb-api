@@ -51,9 +51,8 @@ test('a host can create and remove an unused question set', async () => {
 });
 
 test('registration creates a PLAYER and does not return the stored password hash', async () => {
-  const suffix = `${Date.now()}`.slice(-8);
   const res = await request(app).post('/api/v1/auth/register').send({
-    school_id: `2099-${suffix}`,
+    school_id: '2099-9998',
     full_name: 'API Test Player',
     email: `api-test-${Date.now()}@quizclimb.test`,
     password: 'QuizTest2026!',
@@ -66,7 +65,7 @@ test('registration creates a PLAYER and does not return the stored password hash
 
 test('weak registration passwords are rejected with a validation error', async () => {
   const res = await request(app).post('/api/v1/auth/register').send({
-    school_id: `2099-${`${Date.now()}`.slice(-8)}`,
+    school_id: '2099-9997',
     full_name: 'Weak Password Test',
     email: `weak-${Date.now()}@quizclimb.test`,
     password: 'onlyletters',
