@@ -3606,7 +3606,8 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": ""
+      "value": "http://localhost:3001/api/v1",
+      "description": "Default local API URL; change this only when running against another server."
     },
     {
       "key": "host",

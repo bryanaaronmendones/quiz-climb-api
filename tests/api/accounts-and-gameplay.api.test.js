@@ -14,8 +14,8 @@ test('GET /game-info describes QuizClimb', async () => {
 });
 
 test('login uses the same response for a wrong password and an unknown school ID', async () => {
-  const wrong = await request(app).post('/api/v1/auth/login').send({ school_id: HOST, password: 'wrong' });
-  const missing = await request(app).post('/api/v1/auth/login').send({ school_id: '2099-9999', password: 'wrong' });
+  const wrong = await request(app).post('/api/v1/auth/login').send({ school_id: HOST, password: 'wrong-password' });
+  const missing = await request(app).post('/api/v1/auth/login').send({ school_id: '2099-9999', password: 'wrong-password' });
   expect(wrong.status).toBe(401);
   expect(missing.status).toBe(401);
   expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
