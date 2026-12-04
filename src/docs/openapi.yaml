@@ -1,83 +1,25 @@
-# Week 15 kit: starter OpenAPI document. The Hub Contract and account endpoints are written for you.
-# Replace every CHANGE_ME, then add one entry under paths for EVERY endpoint of your game
-# (the check needs at least 15 operations, each with a summary and its responses).
 openapi: 3.0.3
 info:
-  title: CHANGE_ME Your Game API
+  title: QuizClimb API
   version: 1.0.0
-  description: >
-    CHANGE_ME: one paragraph about your game. Implements Hub Contract v1.3. Every error answers { "error": { "code",
-    "message" } }.
-
-
-    Log in with POST /auth/login, then click Authorize and paste the token.
-  contact:
-    name: CHANGE_ME your name (your GitHub username)
+  description: Backend API for QuizClimb, a multiplayer quiz game with 2D climbing
+    gameplay. Implements the Library Game Hub results contract. Errors use a
+    consistent JSON error object.
 servers:
   - url: /api/v1
-    description: This server
+    description: API base path
 tags:
-  - name: Hub Contract
-    description: The endpoints every game provides to the Library Game Hub
-  - name: Accounts
+  - name: QuizClimb API
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: The token from POST /auth/login
     hubKey:
       type: apiKey
       in: header
       name: X-Hub-Key
-      description: The key the Library Game Hub sends
-  responses:
-    BadRequest:
-      description: The request is malformed (a field, the URL or the JSON itself)
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-          example:
-            error:
-              code: VALIDATION_FAILED
-              message: title must be 3 to 150 characters long
-              details:
-                - field: title
-                  message: title must be 3 to 150 characters long
-    Unauthorized:
-      description: No login, or the token is not valid
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-          example:
-            error:
-              code: AUTH_REQUIRED
-              message: "Log in first: send the header Authorization: Bearer <token>."
-    Forbidden:
-      description: Logged in, but not allowed to do this
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-          example:
-            error:
-              code: FORBIDDEN
-              message: This question set belongs to another host.
-    NotFound:
-      description: That thing does not exist
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    Conflict:
-      description: Well formed and allowed, but it clashes with the current state
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
   schemas:
     Error:
       type: object
@@ -92,7 +34,6 @@ components:
           properties:
             code:
               type: string
-              example: VALIDATION_FAILED
             message:
               type: string
             details:
@@ -109,13 +50,10 @@ components:
       properties:
         user_id:
           type: integer
-          example: 1
         school_id:
           type: string
-          example: 2099-0001
         full_name:
           type: string
-          example: Maria Ong
         email:
           type: string
           format: email
@@ -125,88 +63,70 @@ components:
             - PLAYER
             - HOST
             - ADMIN
-    Meta:
-      type: object
-      properties:
-        page:
-          type: integer
-          example: 1
-        limit:
-          type: integer
-          example: 10
-        total:
-          type: integer
-          example: 23
-        pages:
-          type: integer
-          example: 3
 paths:
   /health:
     get:
+      summary: Check API and database health
       tags:
-        - Hub Contract
-      summary: Is the API up, and can it reach the database?
+        - QuizClimb API
       responses:
         "200":
-          description: Up
-          content:
-            application/json:
-              example:
-                status: ok
-                service: aklat-arena-api
-                version: 1.4.0
-                database: up
-                uptime_seconds: 42
-                timestamp: 2026-11-25T02:00:00.000Z
+          description: Service and database are ready
         "503":
-          description: The database cannot be reached
+          description: Database unavailable
   /game-info:
     get:
+      summary: Read the QuizClimb game card
       tags:
-        - Hub Contract
-      summary: What the Hub shows about this game
+        - QuizClimb API
       responses:
         "200":
-          description: The game card
-          content:
-            application/json:
-              example:
-                slug: your-game-slug
-                name: Your Game
-                team: Your group (3-1)
-                developer: your-github-username
-                description: One sentence.
-                min_players: 2
-                max_players: 60
-                version: 1.0.0
+          description: Game metadata
   /results:
     get:
+      summary: List completed games for the Library Game Hub
       tags:
-        - Hub Contract
-      summary: Finished games, every player, and the podium (rule 7)
+        - QuizClimb API
+      responses:
+        "200":
+          description: Completed games and podium
+        "400": &a1
+          description: Error response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401": *a1
       security:
         - hubKey: []
       parameters:
         - name: since
           in: query
-          description: Only games that ended after this date and time
+          required: false
           schema:
             type: string
             format: date-time
+  /openapi.json:
+    get:
+      summary: Read this OpenAPI contract
+      tags:
+        - QuizClimb API
       responses:
         "200":
-          description: The finished games
-          oldest first: null
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          description: The X-Hub-Key header is missing or wrong
+          description: OpenAPI 3 document
+  /docs:
+    get:
+      summary: Open interactive Swagger API documentation
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Swagger UI page
   /auth/register:
     post:
+      summary: Register a player account
       tags:
-        - Accounts
-      summary: Create a PLAYER account
-      description: A role in the body is ignored. Admins promote hosts with PATCH /users/{id}/role.
+        - QuizClimb API
       requestBody:
         required: true
         content:
@@ -221,42 +141,24 @@ paths:
               properties:
                 school_id:
                   type: string
-                  pattern: ^\d{4}-\d{4}$
-                  example: 2099-3001
                 full_name:
                   type: string
-                  minLength: 2
-                  maxLength: 100
-                  example: Nina Cruz
                 email:
                   type: string
                   format: email
-                  example: nina@aklatarena.test
                 password:
                   type: string
                   minLength: 8
-                  maxLength: 72
-                  description: At least one letter and one number
-                  example: Libro-2026
       responses:
         "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  user:
-                    $ref: "#/components/schemas/User"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "409":
-          description: SCHOOL_ID_TAKEN or EMAIL_TAKEN
+          description: Created account
+        "400": *a1
+        "409": *a1
   /auth/login:
     post:
+      summary: Log in and receive a bearer token
       tags:
-        - Accounts
-      summary: School ID and password in, a token out
+        - QuizClimb API
       requestBody:
         required: true
         content:
@@ -269,46 +171,342 @@ paths:
               properties:
                 school_id:
                   type: string
-                  example: 2099-0001
                 password:
                   type: string
-                  example: Aklat-Demo-2026
       responses:
         "200":
-          description: Logged in
-          content:
-            application/json:
-              example:
-                token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.sig
-                token_type: Bearer
-                expires_in: 1h
-                user:
-                  user_id: 1
-                  school_id: 2099-0001
-                  full_name: Maria Ong
-                  email: maria.ong@aklatarena.test
-                  role: HOST
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          description: INVALID_CREDENTIALS
-          the same answer for an unknown school ID and a wrong password: null
+          description: Token and profile
+        "400": *a1
+        "401": *a1
   /auth/me:
     get:
+      summary: Read the signed-in account
       tags:
-        - Accounts
-      summary: The account of the token
+        - QuizClimb API
+      security: &a5
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current account
+        "401": *a1
+  /users:
+    get:
+      summary: List accounts
+      tags:
+        - QuizClimb API
       security:
         - bearerAuth: []
       responses:
         "200":
-          description: The account
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  user:
-                    $ref: "#/components/schemas/User"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
+          description: Account profiles
+        "401": *a1
+        "403": *a1
+  /users/{id}/role:
+    patch:
+      summary: Change an account role
+      tags:
+        - QuizClimb API
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                    - PLAYER
+                    - HOST
+                    - ADMIN
+      responses:
+        "200":
+          description: Updated profile
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+      parameters:
+        - &a3
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+  /question-sets:
+    get:
+      summary: List sets available to the host
+      tags:
+        - QuizClimb API
+      security: &a2
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Question sets
+        "401": *a1
+        "403": *a1
+    post:
+      summary: Create a question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                description:
+                  type: string
+                is_public:
+                  type: boolean
+      responses:
+        "201":
+          description: Created set
+        "400": *a1
+        "401": *a1
+        "403": *a1
+  /question-sets/{id}:
+    get:
+      summary: Read a question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      responses:
+        "200":
+          description: Question set
+        "401": *a1
+        "403": *a1
+        "404": *a1
+      parameters:
+        - *a3
+    patch:
+      summary: Update a question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                is_public:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated set
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+      parameters:
+        - *a3
+    delete:
+      summary: Delete an unused question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      responses:
+        "204":
+          description: Deleted
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a3
+  /sessions:
+    post:
+      summary: Create a waiting game
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question_set_id
+              properties:
+                question_set_id:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Game and join code
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+  /sessions/{code}:
+    get:
+      summary: Read game state
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Game status and question position
+        "400": *a1
+        "404": *a1
+      parameters:
+        - &a4
+          name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{5}$
+    patch:
+      summary: Start, advance, or close a game
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - RUNNING
+                    - CLOSED
+                current_position:
+                  type: integer
+                  minimum: 1
+      responses:
+        "200":
+          description: Updated game state
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/players:
+    get:
+      summary: List players in a game
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Players and scores
+        "400": *a1
+        "404": *a1
+      parameters:
+        - *a4
+    post:
+      summary: Join or rejoin a game
+      tags:
+        - QuizClimb API
+      security: *a5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nickname
+              properties:
+                nickname:
+                  type: string
+                  minLength: 2
+                  maxLength: 24
+      responses:
+        "200":
+          description: Existing seat
+        "201":
+          description: New seat
+        "400": *a1
+        "401": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/question:
+    get:
+      summary: Read the current question without its answer key
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Prompt and safe choice list
+        "400": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/answers:
+    post:
+      summary: Submit a player answer and record its score
+      tags:
+        - QuizClimb API
+      security: *a5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question_id
+                - choice_id
+              properties:
+                question_id:
+                  type: integer
+                choice_id:
+                  type: integer
+      responses:
+        "201":
+          description: Answer result and updated score
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/leaderboard:
+    get:
+      summary: Read the game leaderboard
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Ranked players
+        "400": *a1
+        "404": *a1
+      parameters:
+        - *a4
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10

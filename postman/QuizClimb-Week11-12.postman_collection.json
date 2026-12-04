@@ -148,7 +148,14 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login"
+            "raw": "{{baseUrl}}/auth/login",
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "path": [
+              "auth",
+              "login"
+            ]
             }
           },
           "event": [

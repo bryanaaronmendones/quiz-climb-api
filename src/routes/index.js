@@ -8,6 +8,8 @@ const router = Router();
 router.use('/health', require('./health.routes'));
 router.use('/game-info', require('./game-info.routes'));
 router.use('/results', require('./results.routes'));
+// API documentation is public so the Hub and frontend team can inspect it.
+router.use(require('./docs.routes'));
 
 // Hub endpoints stay public. All account routes below use the Week 12 JWT identity.
 router.use(currentUser);

@@ -49,6 +49,8 @@ npm run dev
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
 | JWT_SECRET | (your own random 64-character hex value) | Signs login tokens. Keep the real value only in `.env`; never commit it. |
 | JWT_EXPIRES_IN | 1h | How long a login token is valid. |
+| CORS_ORIGINS | http://localhost:5173 | Comma-separated browser origins allowed to call the API. |
+| DB_NAME_TEST | quiz_climb_test | Optional; Jest/Supertest test database. Defaults to `<DB_NAME>_test`. |
 
 ## Endpoints (Hub Contract v1.2)
 
@@ -107,6 +109,16 @@ Scoring uses a 1,000-point base: `round(1000 × (1 − elapsed_ms / (2 × time_l
 - `game_sessions` — hosted matches and join codes
 - `players` — each account's seat and saved climb progress
 - `answers` — submitted choices, timeouts, and awarded points
+
+## API documentation and portfolio
+
+With the API running, open `http://localhost:3001/api/v1/docs/` for Swagger UI or `http://localhost:3001/api/v1/openapi.json` for the OpenAPI contract. The portfolio documents are in `docs/`: [technical specification](docs/technical-spec.md), [data dictionary](docs/data-dictionary.md), [API reference](docs/api-reference.md), [user guide](docs/user-guide.md), and [SE2 handoff](docs/se2-handoff.md). The six architecture and design drawings are in `docs/diagrams/`.
+
+Jest and Supertest run with `npm test`. They use a separate database named `<DB_NAME>_test` (or `DB_NAME_TEST` if set) so the development database is not used for test setup. The exported Postman collection is `postman/QuizClimb-Week11-12.postman_collection.json`.
+
+## Deployment
+
+The Render Blueprint is in `render.yaml`. Create the service and database from the Blueprint, then set its private `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` values in Render. After the service is live, verify `/api/v1/health` and `/api/v1/game-info`, then record the assigned HTTPS API base here using the `Live API:` label.
 
 ## Database scripts
 

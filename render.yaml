@@ -8,15 +8,31 @@ services:
     plan: free
     region: singapore
     buildCommand: npm ci
-    startCommand: npm run start:render
+    startCommand: npm start
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DATABASE_URL
+      - key: DB_HOST
         fromDatabase:
           name: CHANGE-ME-yourgame-yourname-db
-          property: connectionString
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: CHANGE-ME-yourgame-yourname-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: CHANGE-ME-yourgame-yourname-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: CHANGE-ME-yourgame-yourname-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: CHANGE-ME-yourgame-yourname-db
+          property: password
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN

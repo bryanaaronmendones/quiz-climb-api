@@ -1,58 +1,47 @@
-# Technical specification: [Your Game Title] API
+# QuizClimb API technical specification
 
-Version [x.y.z], SE1 final build. Developer: [Your full name] ([your GitHub username]), BSCS [3-1 or 3-2]. Group: [Group name].
+Version 1.0.0 · Bryan Aaron G. Mendones (`bryanaaronmendones`) · Team4, BSCS 3-2
 
-## 1. Purpose and scope
+## Purpose and scope
 
-[Your description: what the game is, who plays it, who hosts it, what the Library Game Hub reads. Say what SE1 covers (the backend) and what SE2 will add (the frontend).]
+QuizClimb is a multiplayer quiz game framed as a 2D climbing challenge. This service is the server-side API: it stores question sets and accounts, creates game rooms, accepts player answers, scores them, and supplies completed-game results to the Library Game Hub. The SE1 scope is the backend and its data contract; a browser or game client is a separate SE2 deliverable.
 
-## 2. Architecture
+## Architecture
 
-![Architecture](diagrams/architecture.png)
+![QuizClimb API architecture](diagrams/architecture.svg)
 
-[Your description: the path of one request through your middleware and layers.]
+The Express application mounts every route under `/api/v1`. Middleware handles CORS, JSON parsing, request identity, validation, not-found responses, and errors. Controllers translate HTTP requests into service calls. Services enforce game and account rules; repositories perform Sequelize queries; PostgreSQL constraints protect relationships and uniqueness even when two requests race.
 
-| Layer | Folder | Responsibility | Never |
-|---|---|---|---|
-| Routes | `src/routes` | [Your description] | [Your description] |
-| Validators | `src/validators` | [Your description] | [Your description] |
-| Controllers | `src/controllers` | [Your description] | [Your description] |
-| Services | `src/services` | [Your description] | [Your description] |
-| Repositories | `src/repositories` | [Your description] | [Your description] |
-| Models | `src/models` | [Your description] | [Your description] |
-
-## 3. Data
-
-[Your description: how many tables, and a link to data-dictionary.md.]
-
-![ERD](diagrams/erd.png)
-
-[Your description: the rules your database enforces by itself (UNIQUE, CHECK, foreign keys) and which code each becomes in constraint-map.js.]
-
-## 4. Security
-
-| Concern | Decision |
-|---|---|
-| Passwords | [Your description] |
-| Login and tokens | [Your description] |
-| Roles | [Your description] |
-| Input | [Your description] |
-| Your game's trust boundary | [Your description: what the server decides instead of the client] |
-| Browsers (CORS) | [Your description] |
-| The Hub | [Your description] |
-
-## 5. Quality
-
-[Your description: number of Jest tests (unit and HTTP), line coverage, the Postman run (requests and tests), the automatic check.]
-
-## 6. Deployment
-
-[Your description: Render web service and database, the start command, the live address, the free-plan limits.]
-
-## 7. Decisions and their reasons
-
-| Decision | Reason | Alternative not taken |
+| Layer | Folder | Responsibility |
 |---|---|---|
-| [Your decision] | [Your reason] | [Your alternative] |
-| [Your decision] | [Your reason] | [Your alternative] |
-| [Your decision] | [Your reason] | [Your alternative] |
+| Routes | `src/routes` | Match method and path, attach middleware |
+| Validators | `src/validators` | Validate and normalize URL, query, and JSON fields |
+| Controllers | `src/controllers` | Read validated fields and format HTTP responses |
+| Services | `src/services` | Apply ownership, game-state, scoring, and ranking rules |
+| Repositories | `src/repositories` | Query and update data through Sequelize |
+| Models | `src/models` | Map the seven PostgreSQL tables and relationships |
+
+## Data model
+
+The database has seven tables: `users`, `question_sets`, `questions`, `choices`, `game_sessions`, `players`, and `answers`. See the [data dictionary](data-dictionary.md) and [ER diagram](diagrams/erd.svg). Migrations define primary and foreign keys, unique seats and nicknames, one answer per player and question, nonnegative scores, valid game codes, and state/time checks. `src/errors/constraint-map.js` converts known database conflicts into stable API errors.
+
+## Security and trust boundary
+
+Passwords are hashed with bcrypt and excluded from ordinary user queries. A signed JWT identifies a caller; each request reloads the account and current role from the database. Registration always creates a `PLAYER`. Only a host or admin can create a game, and only its host or an admin can change its state. The server measures answer time, checks the selected choice, calculates score, and records completion. The client cannot submit a score or expose correctness through the question response. CORS uses the comma-separated `CORS_ORIGINS` allowlist. The Hub reads results with the `X-Hub-Key` secret.
+
+## Quality and operations
+
+Migrations and seeders are repeatable; `npm run db:check` reports row counts. `npm test` runs Jest and Supertest against a separate test database. The Postman collection exercises account, question-set, and game flows. GitHub Actions runs the course check against a fresh PostgreSQL database on pushes. Do not run `npm run db:reset` against a database that contains data you need: it rebuilds that database.
+
+## Deployment
+
+`render.yaml` describes a Node web service and PostgreSQL database in Singapore. Set `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` in the deployment dashboard; the blueprint generates `JWT_SECRET` and maps database fields to the API's `DB_*` settings. The start command is `npm start`; health is checked at `/api/v1/health`. Add the assigned HTTPS API address to the project README after the service is deployed and verified.
+
+## Design decisions
+
+| Decision | Reason | Alternative considered |
+|---|---|---|
+| PostgreSQL constraints back up service checks | Concurrent requests can bypass an application-only check | Application-only uniqueness checks |
+| JWT carries identity, but role is reloaded | Role changes take effect without waiting for token expiry | Trust role claims for the full token lifetime |
+| Server clock determines answer time | Prevents clients from claiming faster response times | Accept client-supplied elapsed time |
+| One answer per player/question | Makes retries predictable and completion count reliable | Keep multiple attempts and pick one later |

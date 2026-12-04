@@ -16,6 +16,7 @@ module.exports = {
   port: Number(process.env.PORT) || 3001,
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS) || 10,
   hubApiKey: process.env.HUB_API_KEY,
+  corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
   jwt: {
     secret: process.env.JWT_SECRET,
     expiresIn: process.env.JWT_EXPIRES_IN || '1h',
@@ -23,7 +24,9 @@ module.exports = {
   db: {
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
-    name: process.env.DB_NAME,
+    name: process.env.NODE_ENV === 'test'
+      ? (process.env.DB_NAME_TEST || `${process.env.DB_NAME}_test`)
+      : process.env.DB_NAME,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
   },
