@@ -1,0 +1,740 @@
+openapi: 3.0.3
+info:
+  title: QuizClimb API
+  version: 1.0.0
+  description: Backend API for QuizClimb, a multiplayer quiz game with 2D climbing
+    gameplay. Implements the Library Game Hub results contract. Errors use a
+    consistent JSON error object.
+servers:
+  - url: /api/v1
+    description: API base path
+tags:
+  - name: QuizClimb API
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    hubKey:
+      type: apiKey
+      in: header
+      name: X-Hub-Key
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+    User:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        school_id:
+          type: string
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - PLAYER
+            - HOST
+            - ADMIN
+    Choice:
+      type: object
+      properties:
+        choice_id:
+          type: integer
+        choice_text:
+          type: string
+        position:
+          type: integer
+        is_correct:
+          type: boolean
+    Question:
+      type: object
+      properties:
+        question_id:
+          type: integer
+        prompt:
+          type: string
+        position:
+          type: integer
+        time_limit_seconds:
+          type: integer
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Choice"
+    QuestionSetPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            pages:
+              type: integer
+paths:
+  /health:
+    get:
+      summary: Check API and database health
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Service and database are ready
+        "503":
+          description: Database unavailable
+  /game-info:
+    get:
+      summary: Read the QuizClimb game card
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Game metadata
+  /results:
+    get:
+      summary: List completed games for the Library Game Hub
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Completed games and podium
+        "400": &a1
+          description: Error response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401": *a1
+      security:
+        - hubKey: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+  /openapi.json:
+    get:
+      summary: Read this OpenAPI contract
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: OpenAPI 3 document
+  /docs:
+    get:
+      summary: Open interactive Swagger API documentation
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Swagger UI page
+  /auth/register:
+    post:
+      summary: Register a player account
+      tags:
+        - QuizClimb API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - school_id
+                - full_name
+                - email
+                - password
+              properties:
+                school_id:
+                  type: string
+                full_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        "201":
+          description: Created account
+        "400": *a1
+        "409": *a1
+  /auth/login:
+    post:
+      summary: Log in and receive a bearer token
+      tags:
+        - QuizClimb API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - school_id
+                - password
+              properties:
+                school_id:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Token and profile
+        "400": *a1
+        "401": *a1
+  /auth/me:
+    get:
+      summary: Read the signed-in account
+      tags:
+        - QuizClimb API
+      security: &a5
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current account
+        "401": *a1
+  /users:
+    get:
+      summary: List accounts
+      tags:
+        - QuizClimb API
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Account profiles
+        "401": *a1
+        "403": *a1
+  /users/{id}/role:
+    patch:
+      summary: Change an account role
+      tags:
+        - QuizClimb API
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                    - PLAYER
+                    - HOST
+                    - ADMIN
+      responses:
+        "200":
+          description: Updated profile
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+      parameters:
+        - &a3
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+  /question-sets:
+    get:
+      summary: Search, sort, and paginate sets available to the host
+      tags:
+        - QuizClimb API
+      security: &a2
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Paginated question sets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionSetPage"
+        "401": *a1
+        "403": *a1
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [title, created_at, updated_at] }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc] }
+    post:
+      summary: Create a question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                description:
+                  type: string
+                is_public:
+                  type: boolean
+      responses:
+        "201":
+          description: Created set
+        "400": *a1
+        "401": *a1
+        "403": *a1
+  /question-sets/{id}:
+    get:
+      summary: Read a question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      responses:
+        "200":
+          description: Question set
+        "401": *a1
+        "403": *a1
+        "404": *a1
+      parameters:
+        - *a3
+        - name: include
+          in: query
+          schema:
+            type: string
+            enum: [questions]
+    patch:
+      summary: Update a question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                is_public:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated set
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+      parameters:
+        - *a3
+  /question-sets/{id}/questions:
+    get:
+      summary: List ordered questions in a set
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+      responses:
+        "200":
+          description: Questions and choices, including correct-answer flags for the owner
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+    post:
+      summary: Add a question with its choices
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt, choices]
+              properties:
+                prompt:
+                  type: string
+                time_limit_seconds:
+                  type: integer
+                  minimum: 1
+                  maximum: 600
+                  default: 20
+                choices:
+                  type: array
+                  minItems: 2
+                  maxItems: 6
+                  items:
+                    type: object
+                    required: [choice_text, is_correct]
+                    properties:
+                      choice_text: { type: string }
+                      is_correct: { type: boolean }
+      responses:
+        "201":
+          description: Created question; position assigned by server
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+  /question-sets/{id}/questions/{questionId}:
+    get:
+      summary: Read a question and its choices
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Question with choices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "401": *a1
+        "403": *a1
+        "404": *a1
+    patch:
+      summary: Update a question or replace its choices
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt: { type: string }
+                time_limit_seconds: { type: integer, minimum: 1, maximum: 600 }
+                choices:
+                  type: array
+                  minItems: 2
+                  maxItems: 6
+                  items:
+                    type: object
+                    required: [choice_text, is_correct]
+                    properties:
+                      choice_text: { type: string }
+                      is_correct: { type: boolean }
+      responses:
+        "200":
+          description: Updated question
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+    delete:
+      summary: Delete an unused question
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+        - name: questionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "204": { description: Deleted }
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+  /question-sets/{id}/cover:
+    put:
+      summary: Upload or replace a question-set cover
+      tags: [QuizClimb API]
+      security: *a2
+      parameters:
+        - *a3
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [cover]
+              properties:
+                cover:
+                  type: string
+                  format: binary
+      responses:
+        "200": { description: Updated question set with cover URL }
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+        "413": { description: Cover exceeds 1 MB }
+    delete:
+      summary: Delete an unused question set
+      tags:
+        - QuizClimb API
+      security: *a2
+      responses:
+        "204":
+          description: Deleted
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a3
+  /sessions:
+    post:
+      summary: Create a waiting game
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question_set_id
+              properties:
+                question_set_id:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Game and join code
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+  /sessions/{code}:
+    get:
+      summary: Read game state
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Game status and question position
+        "400": *a1
+        "404": *a1
+      parameters:
+        - &a4
+          name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{5}$
+    patch:
+      summary: Start, advance, or close a game
+      tags:
+        - QuizClimb API
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - RUNNING
+                    - CLOSED
+                current_position:
+                  type: integer
+                  minimum: 1
+      responses:
+        "200":
+          description: Updated game state
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/players:
+    get:
+      summary: List players in a game
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Players and scores
+        "400": *a1
+        "404": *a1
+      parameters:
+        - *a4
+    post:
+      summary: Join or rejoin a game
+      tags:
+        - QuizClimb API
+      security: *a5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nickname
+              properties:
+                nickname:
+                  type: string
+                  minLength: 2
+                  maxLength: 24
+      responses:
+        "200":
+          description: Existing seat
+        "201":
+          description: New seat
+        "400": *a1
+        "401": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/question:
+    get:
+      summary: Read the current question without its answer key
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Prompt and safe choice list
+        "400": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/answers:
+    post:
+      summary: Submit a player answer and record its score
+      tags:
+        - QuizClimb API
+      security: *a5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question_id
+                - choice_id
+              properties:
+                question_id:
+                  type: integer
+                choice_id:
+                  type: integer
+      responses:
+        "201":
+          description: Answer result and updated score
+        "400": *a1
+        "401": *a1
+        "403": *a1
+        "404": *a1
+        "409": *a1
+      parameters:
+        - *a4
+  /sessions/{code}/leaderboard:
+    get:
+      summary: Read the game leaderboard
+      tags:
+        - QuizClimb API
+      responses:
+        "200":
+          description: Ranked players
+        "400": *a1
+        "404": *a1
+      parameters:
+        - *a4
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10

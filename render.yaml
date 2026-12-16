@@ -1,0 +1,55 @@
+# Render Blueprint: one free web service and one free PostgreSQL database.
+# In the Render dashboard: New > Blueprint > this repository. Render reads this file.
+# Service name determines the default onrender.com address.
+services:
+  - type: web
+    name: quiz-climb-api-bryanaaronmendones
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm run start:render
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromDatabase:
+          name: quiz-climb-api-bryanaaronmendones-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: quiz-climb-api-bryanaaronmendones-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: quiz-climb-api-bryanaaronmendones-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: quiz-climb-api-bryanaaronmendones-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: quiz-climb-api-bryanaaronmendones-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      # Asked for once, when you create the Blueprint. Never written in this file.
+      - key: HUB_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ADMIN_SCHOOL_ID
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: quiz-climb-api-bryanaaronmendones-db
+    plan: free
+    region: singapore
+    databaseName: quiz_climb
+    ipAllowList: []          # only services inside Render may connect
